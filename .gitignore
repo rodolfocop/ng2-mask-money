@@ -16,6 +16,7 @@
 
 # misc
 /typings
+/docs/
 
 #System Files
 /src/*.js
@@ -24,4 +25,7 @@
 /src/mask/**/*.js.map
 /index.js
 /index.js.map
-/package-lock.json
+
+/.angular
+/out-tsc
+/coverage
