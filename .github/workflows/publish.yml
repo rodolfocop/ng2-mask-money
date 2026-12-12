@@ -1,0 +1,63 @@
+name: Publish to npm
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'rodolfocop/ng2-mask-money' && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://registry.npmjs.org/
+          package-manager-cache: false
+      - name: Verify release tag and main ancestry
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync, appendFileSync} from 'node:fs';
+          const {name, version} = JSON.parse(readFileSync('package.json', 'utf8'));
+          if (name !== 'ng2-money-mask' || !/^\d+\.\d+\.\d+$/.test(version) || process.env.RELEASE_TAG !== `v${version}`) {
+            throw new Error('Release tag must match the stable package version: v' + version);
+          }
+          appendFileSync(process.env.GITHUB_ENV, `PACKAGE_VERSION=${version}\n`);
+          NODE
+          git merge-base --is-ancestor HEAD origin/main
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:native
+      - name: Pack the compiled library
+        run: |
+          npm pack ./dist/ng2-money-mask --pack-destination "$RUNNER_TEMP" --json > "$RUNNER_TEMP/npm-pack.json"
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const [archive] = JSON.parse(readFileSync(`${process.env.RUNNER_TEMP}/npm-pack.json`, 'utf8'));
+          const expected = ['README.en.md', 'README.md', 'fesm2022/ng2-money-mask.mjs', 'fesm2022/ng2-money-mask.mjs.map', 'package.json', 'types/ng2-money-mask.d.ts'];
+          const actual = archive.files.map(file => file.path.toLowerCase() === 'readme.md' ? 'README.md' : file.path).sort();
+          if (archive.name !== 'ng2-money-mask' || archive.version !== process.env.PACKAGE_VERSION || JSON.stringify(actual) !== JSON.stringify(expected)) {
+            throw new Error('Unexpected library package contents or version');
+          }
+          NODE
+      - name: Validate publication
+        run: npm publish "$RUNNER_TEMP/ng2-money-mask-$PACKAGE_VERSION.tgz" --dry-run --access public --tag latest
+      - name: Publish with npm trusted publishing
+        run: npm publish "$RUNNER_TEMP/ng2-money-mask-$PACKAGE_VERSION.tgz" --provenance --access public --tag latest
