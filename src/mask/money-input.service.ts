@@ -1,187 +1,111 @@
-import {MoneyMaskProvider} from './money-mask.provider';
+import {MoneyMaskOptions, MoneyMaskProvider} from './money-mask.provider';
 import {InputManager} from './input.manager';
 
 export class MoneyInputService {
-
-  public elementRef: any;
   lastValidValue = '';
   maskProvider: MoneyMaskProvider;
   inputManager: InputManager;
+  options: MoneyMaskOptions;
 
-  triggerChange = (() => {
-    return;
-  });
-
-  options = {
-    allowNegative: true,
-    precision: 2,
-    prefix: 'R$ ',
-    suffix: '',
-    thousands: '.',
-    decimal: ',',
-    allowZero: true,
-    affixesStay: true
-  };
-
-  onchange = (val: any) => {
-    return val;
+  constructor(public elementRef: HTMLInputElement, options: Partial<MoneyMaskOptions>,
+              public onchange: (value: string) => void) {
+    this.maskProvider = new MoneyMaskProvider(options);
+    this.options = this.maskProvider.options;
+    this.inputManager = new InputManager(elementRef, this.options);
   }
 
-  get rawValue() {
-    return this.elementRef && this.elementRef.value;
+  get rawValue(): string { return this.elementRef.value; }
+  set rawValue(value: string) { this.elementRef.value = value; }
+  get value(): number { return this.maskProvider.clear(this.rawValue, this.inputManager.hasAffixes); }
+  set value(value: number) {
+    this.rawValue = this.maskProvider.fromNumber(value);
+    this.inputManager.hasAffixes = true;
+  }
+  get inputSelection(): {start: number; end: number} { return this.inputManager.inputSelection; }
+  get emptyValue(): string { return this.maskProvider.setSymbol(this.maskProvider.defaultMask); }
+
+  updateFieldValue(startPos: number): void {
+    const text = this.rawValue;
+    const value = this.maskProvider.applyMask(text, this.inputManager.hasAffixes);
+    this.inputManager.hasAffixes = true;
+    this.inputManager.updateValueAndCursor(value, text.length, startPos);
+    this.onchange(this.rawValue);
   }
 
-  set rawValue(value) {
-    if (this.elementRef) {
-      this.elementRef.value = value;
-      if (this.onchange) {
-        setTimeout(() => this.onchange(this.rawValue), 1);
-      }
-    }
+  changeSign(): void {
+    this.rawValue = this.maskProvider.changeSign(this.rawValue, this.inputManager.hasAffixes);
+    this.onchange(this.rawValue);
   }
 
-  get value() {
-    return this.maskProvider.clear(this.rawValue);
+  removeSign(): void {
+    this.value = Math.abs(this.value);
+    this.onchange(this.rawValue);
   }
 
-  set value(val) {
-    this.rawValue = this.maskProvider.fromNumber(val);
-  }
-
-
-  get canInputMoreNumbers() {
-    return this.inputManager.canInputMoreNumbers;
-  }
-
-  get inputSelection() {
-    return this.inputManager.inputSelection;
-  }
-
-  get emptyValue() {
-    return this.maskProvider.setSymbol(this.maskProvider.defaultMask);
-  }
-
-  constructor(input: any, options: any, onchange: any) {
-    this.elementRef = input;
-    this.options = Object.assign({}, this.options, options);
-    this.onchange = onchange;
-
-    this.maskProvider = new MoneyMaskProvider(this.options);
-    this.inputManager = new InputManager(input, this.options);
-  }
-
-  init() {
-    this.elementRef.style.textAlign = 'right';
-    this.updateFieldValue(0);
-  }
-
-  onChange(handler: any) {
-    this.triggerChange = handler || (() => {
-        return;
-      });
-  }
-
-  updateFieldValue(startPos: any) {
-    let value = this.rawValue || '';
-    const length = value.length;
-    value = this.maskProvider.applyMask(value);
-    this.inputManager.updateValueAndCursor(value, length, startPos);
-  }
-
-  changeSign() {
-    this.rawValue = this.maskProvider.changeSign(this.rawValue);
-  }
-
-  removeSign() {
-    this.rawValue = this.rawValue.replace('-', '');
-  }
-
-  processSpacebar(key: any) {
-    const selection = this.inputSelection;
-    let startPos = selection.start;
-    let endPos = selection.end;
+  deleteContent(inputType: string): void {
+    let {start, end} = this.inputSelection;
+    const bounds = this.inputManager.editableRange;
     const value = this.rawValue;
-
-    // sem seleção
-    if (startPos === endPos) {
-      // espaço
-      if (key === 8) {
-        const lastNumber = value.split('').reverse().join('').search(/\d/);
-        startPos = value.length - lastNumber - 1;
-        endPos = startPos + 1;
+    if (start === end) {
+      const backward = inputType.endsWith('Backward');
+      if (inputType.includes('Entire')) {
+        start = bounds.start;
+        end = bounds.end;
+      } else if (inputType.includes('Line')) {
+        if (backward) { start = bounds.start; } else { end = bounds.end; }
+      } else if (backward) {
+        if (start <= bounds.start) { return; }
+        while (start > bounds.start && !/\d/.test(value[start - 1])) { start--; }
+        if (inputType.includes('Word')) {
+          while (start > bounds.start && /\d/.test(value[start - 1])) { start--; }
+        } else { start = Math.max(bounds.start, start - 1); }
       } else {
-        endPos += 1;
+        if (end >= bounds.end) { return; }
+        while (end < bounds.end && !/\d/.test(value[end])) { end++; }
+        if (inputType.includes('Word')) {
+          while (end < bounds.end && /\d/.test(value[end])) { end++; }
+        } else { end = Math.min(bounds.end, end + 1); }
       }
     }
-
-    this.rawValue = value.substring(0, startPos) + value.substring(endPos, value.length);
-    this.updateFieldValue(startPos);
+    this.rawValue = value.slice(0, start) + value.slice(end);
+    this.updateFieldValue(start);
   }
 
-  reformatField() {
-    const value = this.rawValue;
-    const empty = this.emptyValue;
-
-    if (value === '' || value === empty) {
-      if (!this.options.allowZero) {
-        this.rawValue = '';
-      } else if (!this.options.affixesStay) {
-        this.rawValue = this.maskProvider.defaultMask;
-      } else {
-        this.rawValue = empty;
-      }
-    } else {
-      if (!this.options.affixesStay) {
-        this.rawValue = this.rawValue.replace(this.options.prefix, '').replace(this.options.suffix, '');
-      }
+  reformatField(): void {
+    if (this.value === 0 && !this.options.allowZero) {
+      this.rawValue = '';
+    } else if (!this.options.affixesStay && this.inputManager.hasAffixes) {
+      this.rawValue = this.maskProvider.withoutAffixes(this.rawValue);
+      this.inputManager.hasAffixes = false;
     }
-
-    if (this.rawValue !== this.lastValidValue) {
-      this.triggerChange();
-    }
+    this.onchange(this.rawValue);
   }
 
-  resetSelection() {
-    const {elementRef} = this;
-
-    if (elementRef.setSelectionRange) {
-      length = this.rawValue.length;
-      elementRef.setSelectionRange(length, length);
-    } else {
-      const value = this.rawValue;
-      setTimeout(() => {
-        this.rawValue = value;
-      }, 1);
-    }
+  resetSelection(): void {
+    const length = this.rawValue.length;
+    this.inputManager.setCursorAt(length);
   }
 
-  saveFocusValue() {
+  saveFocusValue(): void {
     this.lastValidValue = this.rawValue;
-
-    this.rawValue = this.maskProvider.apply(this.rawValue);
-    const input = this.elementRef;
-
-    if (input.createTextRange) {
-      const textRange = input.createTextRange();
-      textRange.collapse(false); // set the cursor at the end of the input
-      textRange.select();
-    }
+    this.rawValue = this.maskProvider.fromNumber(this.value);
+    this.inputManager.hasAffixes = true;
+    this.onchange(this.rawValue);
   }
 
-  waitAndFormat() {
-    setTimeout(() => {
-      this.maskProvider.apply(this.rawValue);
-    }, 1);
+  waitAndFormat(): void {
+    this.rawValue = this.maskProvider.fromNumber(this.value);
+    this.inputManager.hasAffixes = true;
+    this.onchange(this.rawValue);
   }
 
-  addNumber(key: any) {
-    const keyPressedChar = String.fromCharCode(key);
-    const selection = this.inputSelection;
-    const startPos = selection.start;
-    const endPos = selection.end;
-    const value = this.rawValue;
-    this.rawValue = value.substring(0, startPos) + keyPressedChar + value.substring(endPos, value.length);
-    this.updateFieldValue(startPos + 1);
+  addNumber(key: number): void {
+    const {start, end} = this.inputSelection;
+    const text = this.rawValue.slice(0, start) + String.fromCharCode(key) + this.rawValue.slice(end);
+    const value = this.maskProvider.applyMask(text, this.inputManager.hasAffixes);
+    if (this.elementRef.maxLength >= 0 && value.length > this.elementRef.maxLength) { return; }
+    this.inputManager.hasAffixes = true;
+    this.inputManager.updateValueAndCursor(value, text.length, start + 1);
+    this.onchange(this.rawValue);
   }
-
 }

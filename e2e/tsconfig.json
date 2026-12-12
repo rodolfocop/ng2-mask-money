@@ -1,0 +1,8 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": [],
+    "paths": {"ng2-money-mask": ["../dist/ng2-money-mask"]}
+  },
+  "include": ["main.ts"]
+}

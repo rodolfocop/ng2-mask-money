@@ -1,83 +1,79 @@
 import {MoneyInputService} from './money-input.service';
+import {MoneyMaskOptions} from './money-mask.provider';
 
 export class MoneyInputEventHandler {
-
   inputService: MoneyInputService;
 
-  constructor(private input: HTMLInputElement, options: any, onchange: any) {
+  constructor(private input: HTMLInputElement, options: Partial<MoneyMaskOptions>, onchange: (value: string) => void) {
     this.inputService = new MoneyInputService(input, options, onchange);
   }
 
-  setValue(value: any) {
-    this.inputService.value = value;
+  setValue(value: number): void { this.inputService.value = value; }
+
+  handleKeypress(event: KeyboardEvent): boolean {
+    if (this.input.disabled || this.input.readOnly) { return true; }
+    if (event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1) { return true; }
+    event.preventDefault();
+    if (/^\d$/.test(event.key)) {
+      this.inputService.addNumber(event.key.charCodeAt(0));
+    } else if (event.key === '-') {
+      this.inputService.changeSign();
+    } else if (event.key === '+') {
+      this.inputService.removeSign();
+    }
+    return false;
   }
 
-  handleKeypress(e: any) {
-    const {inputService} = this;
-    const key = e.which || e.charCode || e.keyCode;
-
-    if (key === undefined) {
+  handleKeydown(event: KeyboardEvent): boolean {
+    if (this.input.disabled || this.input.readOnly) { return true; }
+    if (!event.ctrlKey && !event.metaKey && !event.altKey && (event.key === 'Backspace' || event.key === 'Delete')) {
+      event.preventDefault();
+      this.inputService.deleteContent(event.key === 'Backspace' ? 'deleteContentBackward' : 'deleteContentForward');
       return false;
     }
+    return true;
+  }
 
-    if (key < 48 || key > 57) {
-      // -(minus) key
-      if (key === 45) {
-        inputService.changeSign();
-        return false;
-        // +(plus) key
-      } else if (key === 43) {
-        inputService.removeSign();
-        return false;
-        // enter key or tab key
-      } else if (key === 13 || key === 9) {
-        return true;
-      } else { // any other key with keycode less than 48 and greater than 57
-        e.preventDefault();
-        return true;
-      }
-    } else if (!inputService.canInputMoreNumbers) {
-      return false;
+  handleInput(event?: InputEvent): void {
+    if (event?.inputType === 'insertFromPaste') {
+      this.inputService.waitAndFormat();
     } else {
-      e.preventDefault();
-      inputService.addNumber(key);
-      return false;
-    }
-
-  }
-
-  handleKeydown(e: any) {
-    const {inputService} = this;
-    const key = e.which || e.charCode || e.keyCode;
-    if (key === undefined) {
-      return false;
-    }
-    // space or delete
-    if (key === 8 || key === 46 || key === 63272) {
-      e.preventDefault();
-      inputService.processSpacebar(key);
-      return false;
-    } else if (key === 9) { // tab
-      return true;
-    } else { // others
-      return true;
+      this.inputService.updateFieldValue(this.input.selectionStart ?? this.input.value.length);
     }
   }
 
-  handleBlur(e: any) {
-    this.inputService.reformatField();
+  handleBeforeInput(event: InputEvent): void {
+    if (this.input.disabled || this.input.readOnly) { return; }
+    if (event.inputType === 'insertText' && event.data && /^\d$/.test(event.data)) {
+      event.preventDefault();
+      this.inputService.addNumber(event.data.charCodeAt(0));
+    } else if (event.inputType.startsWith('delete') && event.inputType !== 'deleteByCut') {
+      event.preventDefault();
+      this.inputService.deleteContent(event.inputType);
+    } else {
+      const {start, end} = this.inputService.inputSelection;
+      this.input.setSelectionRange(start, end);
+    }
   }
 
-  handleClick(e: any) {
-    this.inputService.resetSelection();
+  handlePaste(event: ClipboardEvent): void {
+    if (this.input.disabled || this.input.readOnly || !event.clipboardData) { return; }
+    event.preventDefault();
+    const {start, end} = this.inputService.inputSelection;
+    const text = event.clipboardData.getData('text');
+    const provider = this.inputService.maskProvider;
+    const bounds = this.inputService.inputManager.editableRange;
+    const completeAmount = (start === bounds.start && end === bounds.end) ||
+      this.inputService.value === 0 || text.includes(this.inputService.options.decimal);
+    const value = completeAmount ? provider.applyInput(text) :
+      provider.applyMask(this.input.value.slice(0, start) + text + this.input.value.slice(end), this.inputService.inputManager.hasAffixes);
+    if (this.input.maxLength >= 0 && value.length > this.input.maxLength) { return; }
+    this.inputService.rawValue = value;
+    this.inputService.inputManager.hasAffixes = true;
+    this.inputService.inputManager.setCursorAt(value.length);
+    this.inputService.onchange(value);
   }
 
-  handleFocus(e: any) {
-    this.inputService.saveFocusValue();
-  }
-
-  handleCutPastEvent(e: any) {
-    this.inputService.waitAndFormat();
-  }
-
+  handleBlur(): void { this.inputService.reformatField(); }
+  handleFocus(): void { this.inputService.saveFocusValue(); }
 }

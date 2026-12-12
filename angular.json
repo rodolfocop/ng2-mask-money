@@ -1,0 +1,70 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": {
+    "packageManager": "npm",
+    "analytics": false
+  },
+  "projects": {
+    "ng2-money-mask": {
+      "projectType": "library",
+      "root": "",
+      "sourceRoot": "src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:library",
+          "options": {
+            "tsConfig": "src/tsconfig.lib.json",
+            "outputPath": "dist/ng2-money-mask",
+            "assets": [
+              {
+                "glob": "readme.md",
+                "input": ".",
+                "output": "."
+              },
+              {
+                "glob": "README.en.md",
+                "input": ".",
+                "output": "."
+              }
+            ]
+          },
+          "configurations": {
+            "production": {},
+            "development": {
+              "compilationMode": "full",
+              "declarationMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "src/tsconfig.spec.json"
+          }
+        }
+      }
+    },
+    "native-tests": {
+      "projectType": "application",
+      "root": "e2e",
+      "sourceRoot": "e2e",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "e2e/main.ts",
+            "index": "e2e/index.html",
+            "tsConfig": "e2e/tsconfig.json",
+            "outputPath": "dist/native-tests"
+          },
+          "configurations": {
+            "production": {}
+          },
+          "defaultConfiguration": "production"
+        }
+      }
+    }
+  }
+}
