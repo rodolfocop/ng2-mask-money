@@ -4,7 +4,7 @@
   <p>
     <img src="https://img.shields.io/badge/Angular-22.3.3-dd0031" alt="Angular 22.3.3" />
     <img src="https://img.shields.io/badge/Node-26_LTS-339933" alt="Node 26 LTS" />
-    <img src="https://img.shields.io/badge/status-development-yellow" alt="Development version" />
+    <img src="https://img.shields.io/badge/version-3.0.0-blue" alt="Version 3.0.0" />
     <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT" />
   </p>
 </div>
@@ -30,7 +30,7 @@ Use a diretiva quando o campo precisa apresentar uma moeda e a aplicação preci
 
 ### Nesta documentação
 
-[Instalação](#instalação-enquanto-a-versão-3-não-está-publicada) · [Uso](#uso-standalone) · [Moedas](#múltiplas-moedas) · [Funcionamento](#como-funciona) · [Opções](#opções) · [Desenvolvimento](#desenvolvimento) · [Contribuição](#contribuição-e-commits)
+[Instalação](#instalação) · [Uso](#uso-standalone) · [Moedas](#múltiplas-moedas) · [Funcionamento](#como-funciona) · [Opções](#opções) · [Desenvolvimento](#desenvolvimento) · [Contribuição](#contribuição-e-commits)
 
 ## Compatibilidade
 
@@ -43,7 +43,15 @@ Use a diretiva quando o campo precisa apresentar uma moeda e a aplicação preci
 
 O pacote usa Angular Package Format, ESM, tipos TypeScript e compilação parcial para consumo com AOT. Angular é uma peer dependency, compartilhada com a aplicação.
 
-## Instalação enquanto a versão 3 não está publicada
+## Instalação
+
+Na aplicação com Angular 22.3.3 ou posterior da série 22:
+
+```sh
+npm install ng2-money-mask@3.0.0
+```
+
+### Instalação a partir do código-fonte
 
 Compile e empacote o checkout local:
 
@@ -63,7 +71,7 @@ Na aplicação Angular consumidora:
 npm install /caminho/ng2-mask-money/dist/ng2-money-mask/ng2-money-mask-3.0.0.tgz
 ```
 
-Use o tarball de `dist/ng2-money-mask`. O diretório raiz contém o código de desenvolvimento. A versão 3.0.0 ainda precisa ser publicada no npm; instalar a versão antiga não fornece suporte ao Angular 22.
+Use o tarball de `dist/ng2-money-mask`. O diretório raiz contém o código de desenvolvimento. Versões anteriores à 3.0.0 não fornecem o suporte ao Angular 22 desta retomada.
 
 ## Uso standalone
 

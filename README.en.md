@@ -4,7 +4,7 @@
   <p>
     <img src="https://img.shields.io/badge/Angular-22.3.3-dd0031" alt="Angular 22.3.3" />
     <img src="https://img.shields.io/badge/Node-26_LTS-339933" alt="Node 26 LTS" />
-    <img src="https://img.shields.io/badge/status-development-yellow" alt="Development version" />
+    <img src="https://img.shields.io/badge/version-3.0.0-blue" alt="Version 3.0.0" />
     <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT" />
   </p>
 </div>
@@ -30,7 +30,7 @@ Use this directive when an input needs a currency display while the application 
 
 ### In this documentation
 
-[Installation](#installation-before-version-3-is-published) · [Usage](#standalone-usage) · [Currencies](#multiple-currencies) · [How it works](#how-it-works) · [Options](#options) · [Development](#development) · [Contributing](#contributing-and-commits)
+[Installation](#installation) · [Usage](#standalone-usage) · [Currencies](#multiple-currencies) · [How it works](#how-it-works) · [Options](#options) · [Development](#development) · [Contributing](#contributing-and-commits)
 
 ## Compatibility
 
@@ -43,7 +43,15 @@ Use this directive when an input needs a currency display while the application 
 
 The package uses Angular Package Format, ESM, TypeScript declarations and partial compilation for AOT consumers. Angular is a peer dependency shared with the consuming application.
 
-## Installation before version 3 is published
+## Installation
+
+In an application with Angular 22.3.3 or a later release in the 22 series:
+
+```sh
+npm install ng2-money-mask@3.0.0
+```
+
+### Installation from source
 
 Build and package the local checkout:
 
@@ -63,7 +71,7 @@ In the consuming Angular application:
 npm install /path/ng2-mask-money/dist/ng2-money-mask/ng2-money-mask-3.0.0.tgz
 ```
 
-Use the tarball from `dist/ng2-money-mask`. The repository root contains development sources. Version 3.0.0 still needs to be published to npm; installing the old release does not provide Angular 22 support.
+Use the tarball from `dist/ng2-money-mask`. The repository root contains development sources. Releases before 3.0.0 do not provide the Angular 22 support introduced in this revival.
 
 ## Standalone usage
 

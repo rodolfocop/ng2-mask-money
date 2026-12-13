@@ -13,16 +13,17 @@ const chrome = [process.env.CHROME_BIN,
   ...process.env.PATH.split(delimiter).flatMap(dir => ['google-chrome', 'chromium', 'chromium-browser'].map(name => join(dir, name)))
 ].find(path => path && existsSync(path));
 
-async function until(check) {
-  for (let attempt = 0; attempt < 200; attempt++) {
+async function until(check, timeoutMs = 5000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
     const result = await check();
     if (result) return result;
     await delay(25);
   }
-  throw new Error('Native browser test timed out');
+  throw new Error(`Native browser test timed out after ${timeoutMs} ms`);
 }
 
-test('native cut, word deletion, plain model updates and clipboard amounts', {timeout: 30000}, async t => {
+test('native cut, word deletion, plain model updates and clipboard amounts', {timeout: 60000}, async t => {
   assert.ok(chrome, 'Install Chrome/Chromium or set CHROME_BIN');
   const profile = await mkdtemp(join(tmpdir(), 'money-mask-chrome-'));
   const root = resolve('dist/native-tests/browser');
@@ -55,6 +56,8 @@ test('native cut, word deletion, plain model updates and clipboard amounts', {ti
   const port = await until(async () => {
     if (browser.exitCode !== null) throw new Error(diagnostics);
     try { return (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; } catch { return null; }
+  }, 20000).catch(error => {
+    throw new Error('Chrome startup failed: ' + diagnostics, {cause: error});
   });
   const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
   socket = new WebSocket(pages.find(page => page.type === 'page').webSocketDebuggerUrl);
