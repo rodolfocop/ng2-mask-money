@@ -3,7 +3,10 @@
   "version": "3.0.0",
   "license": "MIT",
   "description": "Standalone multi-currency input mask directive for Angular",
-  "repository": "https://github.com/rodolfocop/ng2-mask-money",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rodolfocop/ng2-mask-money.git"
+  },
   "author": "@castrolol - castrolol.dev@gmail.com",
   "contributors": [
     {
